@@ -35,21 +35,26 @@
     }
 
     if(isset($_POST['submit'])){
-        $search = $_POST['search'];
+        $search = isset($_POST['search']) ? trim($_POST['search']) : '';
 
-        // Modify your SQL query to search for employees based on the search term
-        $sql = "SELECT * FROM `Employees` WHERE 
-                `employee_id` LIKE '%$search%' OR 
-                `first_name` LIKE '%$search%' OR 
-                `last_name` LIKE '%$search%'";
+        // Use prepared statements with wildcards for LIKE conditions
+        $sql = "SELECT * FROM `Employees` WHERE `employee_id` LIKE ? OR `first_name` LIKE ? OR `last_name` LIKE ?";
+        $stmt = mysqli_prepare($conn, $sql);
+        if ($stmt === false) {
+            die("Prepare failed: " . htmlspecialchars(mysqli_error($conn)));
+        }
 
+        $like = "%" . $search . "%";
+        mysqli_stmt_bind_param($stmt, "sss", $like, $like, $like);
+        mysqli_stmt_execute($stmt);
+        $result = mysqli_stmt_get_result($stmt);
     } else {
         // If no search term is specified, fetch all employees
         $sql = "SELECT * FROM `Employees`";
+        $result = mysqli_query($conn, $sql);
     }
 
-    $result = mysqli_query($conn, $sql);
-    $num = mysqli_num_rows($result);
+    $num = $result ? mysqli_num_rows($result) : 0;
 
     if ($num > 0) {
         // Display the search results in a table similar to your existing code
@@ -64,22 +69,22 @@
         echo "<th>Department</th>";
         echo "<th>Salary per Time</th>";
         echo "<th>Hours per Month</th>";
-        echo "<th>Annual Salary</th>";
+        echo "<th>Monthly Salary</th>";
         echo "<th>Yearly Salary</th>";
         echo "</tr>";
 
         while ($row = mysqli_fetch_assoc($result)) {
             echo "<tr>";
-            echo "<td>" . $row['employee_id'] . "</td>";
-            echo "<td>" . $row['first_name'] . "</td>";
-            echo "<td>" . $row['last_name'] . "</td>";
-            echo "<td>" . $row['email'] . "</td>";
-            echo "<td>" . $row['telephone'] . "</td>";
-            echo "<td>" . $row['department_name'] . "</td>";
-            echo "<td>" . $row['salary_per_time'] . "</td>";
-            echo "<td>" . $row['hours_per_month'] . "</td>";
-            echo "<td>" . $row['annual_salary'] . "</td>";
-            echo "<td>" . $row['yearly_salary'] . "</td>";
+            echo "<td>" . htmlspecialchars($row['employee_id']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['first_name']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['last_name']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['email']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['telephone']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['department']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['salary_per_time']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['hours_per_month']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['monthly_salary']) . "</td>";
+            echo "<td>" . htmlspecialchars($row['yearly_salary']) . "</td>";
             echo "</tr>";
         }
 
@@ -88,6 +93,7 @@
         echo "No matching employees found.";
     }
 
+    if (isset($stmt) && $stmt) { mysqli_stmt_close($stmt); }
     mysqli_close($conn);
     ?>
 </body>
